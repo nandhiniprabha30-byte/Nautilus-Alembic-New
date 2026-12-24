@@ -11,6 +11,8 @@ export class AlembicSystem {
     this.elixirsCollected = 0;
     this.vaporPackets = []; // Animated vapor fractions moving between nodes
     this.elixirs = []; // Isolated pure elixirs ready for collection
+    this.flaskFailed = false;
+    this.failureReason = '';
 
     this.nodes = nodesConfig.map((cfg, idx) => ({
       id: idx + 1,
@@ -67,6 +69,25 @@ export class AlembicSystem {
 
       if ((node.playerNear && input.wasPressed('KeyE')) || clickedNode) {
         this.triggerNodeProcess(node);
+      }
+
+      // Temperature dynamics
+      if (node.stage === 'CONDENSING') {
+        node.temperature += (node.ballastOpen ? 10 : 18) * dt;
+      } else {
+        node.temperature -= (node.ballastOpen ? 14 : 7) * dt;
+      }
+
+      // Manual vent with Q key when near node
+      if (node.playerNear && input.wasPressed('KeyQ')) {
+        node.temperature = Math.max(20, node.temperature - 28);
+        node.pulseTimer = 0.25;
+      }
+
+      node.temperature = Math.max(20, Math.min(100, node.temperature));
+      if (node.temperature >= 100) {
+        this.flaskFailed = true;
+        this.failureReason = `${node.name} OVERHEATED (100°C)!`;
       }
     }
 
@@ -244,10 +265,26 @@ export class AlembicSystem {
     ctx.fillStyle = node.stage === 'CONDENSING' ? 'rgba(52, 211, 153, 0.45)' : 'rgba(56, 189, 248, 0.35)';
     ctx.fillRect(node.x + 6, node.y + node.h - 8 - fillH, node.w - 12, fillH);
 
-    // Brass border (glows when player is near)
-    ctx.strokeStyle = node.playerNear ? '#38bdf8' : '#c59b48';
-    ctx.lineWidth = node.playerNear ? 3 : 2;
+    // Brass border (glows red if overheating, cyan when player is near)
+    const isOverheating = node.temperature >= 75;
+    ctx.strokeStyle = isOverheating ? '#ef4444' : node.playerNear ? '#38bdf8' : '#c59b48';
+    ctx.lineWidth = isOverheating || node.playerNear ? 3 : 2;
     ctx.strokeRect(node.x, node.y, node.w, node.h);
+
+    // Temperature bar on right side of flask
+    const tempRatio = (node.temperature - 20) / 80;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(node.x + node.w - 10, node.y + 8, 6, node.h - 16);
+    ctx.fillStyle = isOverheating ? '#ef4444' : node.temperature >= 55 ? '#f59e0b' : '#38bdf8';
+    const tempH = (node.h - 16) * Math.max(0, Math.min(1, tempRatio));
+    ctx.fillRect(node.x + node.w - 10, node.y + node.h - 8 - tempH, 6, tempH);
+
+    if (isOverheating) {
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('OVERHEAT! [Q] VENT', node.x + node.w / 2, node.y + node.h / 2);
+    }
 
     // Condensation progress bar
     if (node.stage === 'CONDENSING') {

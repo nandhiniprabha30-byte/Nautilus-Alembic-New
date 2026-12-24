@@ -100,10 +100,19 @@ class NautilusAlembicGame {
     this.environment.update(dt);
     if (this.state === 'PLAYING') {
       if (this.input.wasPressed('KeyR')) {
-        this.player.reset();
+        this.startLevel(this.currentLevel);
+        this.input.endFrame();
+        return;
       }
       this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
       this.alembic.update(dt, this.player, this.input, this.input.mouse);
+      if (this.alembic.flaskFailed) {
+        this.state = 'GAME_OVER';
+      }
+    } else if (this.state === 'GAME_OVER') {
+      if (this.input.wasPressed('KeyR')) {
+        this.startLevel(this.currentLevel);
+      }
     }
     this.input.endFrame();
   }
@@ -113,9 +122,27 @@ class NautilusAlembicGame {
 
     this.environment.render(ctx, this.levelData.platforms);
 
-    if (this.state === 'PLAYING') {
+    if (this.state === 'PLAYING' || this.state === 'GAME_OVER') {
       this.alembic.render(ctx);
       this.player.render(ctx);
+
+      // Temperature HUD readout
+      ctx.save();
+      ctx.fillStyle = 'rgba(6, 18, 36, 0.85)';
+      ctx.fillRect(40, 74, 290, 46);
+      ctx.strokeStyle = '#335c85';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(40, 74, 290, 46);
+      this.alembic.nodes.forEach((n, idx) => {
+        const tx = 52 + idx * 140;
+        const hot = n.temperature >= 75;
+        ctx.fillStyle = hot ? '#f87171' : '#cbd5e1';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`N${n.id} TEMP: ${Math.round(n.temperature)}°C`, tx, 102);
+      });
+      ctx.restore();
+
       ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';
       ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
@@ -124,6 +151,21 @@ class NautilusAlembicGame {
         LOGICAL_WIDTH / 2,
         62
       );
+    }
+
+    if (this.state === 'GAME_OVER') {
+      ctx.fillStyle = 'rgba(2, 6, 14, 0.78)';
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = 'bold 42px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SYSTEM FAILURE', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 20);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '20px monospace';
+      ctx.fillText(this.alembic.failureReason, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 22);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '16px monospace';
+      ctx.fillText('Press [R] to Instant Restart', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 64);
     }
 
     // FPS & Loop indicator
