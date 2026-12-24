@@ -8,6 +8,7 @@ import { MenuUI } from './ui.js';
 import { InputManager } from './input.js';
 import { Player } from './player.js';
 import { getLevelData } from './levels.js';
+import { AlembicSystem } from './alembic.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -29,6 +30,10 @@ class NautilusAlembicGame {
     this.input = new InputManager();
     this.levelData = getLevelData(1);
     this.player = new Player(this.levelData.spawn.x, this.levelData.spawn.y);
+    this.alembic = new AlembicSystem([
+      { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
+      { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
+    ]);
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
@@ -40,7 +45,7 @@ class NautilusAlembicGame {
   init() {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
-    this.input.attach();
+    this.input.attach(this.canvas);
     this.menuUI.showMainMenu();
     this.isRunning = true;
     this.lastTime = performance.now();
@@ -52,6 +57,10 @@ class NautilusAlembicGame {
     this.levelData = getLevelData(level);
     this.player.spawnX = this.levelData.spawn.x;
     this.player.spawnY = this.levelData.spawn.y;
+    this.alembic = new AlembicSystem([
+      { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
+      { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
+    ]);
     this.state = 'PLAYING';
     this.player.reset();
     this.menuUI.hide();
@@ -94,6 +103,7 @@ class NautilusAlembicGame {
         this.player.reset();
       }
       this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
+      this.alembic.update(dt, this.player, this.input, this.input.mouse);
     }
     this.input.endFrame();
   }
@@ -104,11 +114,16 @@ class NautilusAlembicGame {
     this.environment.render(ctx, this.levelData.platforms);
 
     if (this.state === 'PLAYING') {
+      this.alembic.render(ctx);
       this.player.render(ctx);
       ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-      ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
+      ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`LEVEL ${this.currentLevel} • [A/D] Move  [W/Space] Jump  [R] Reset`, LOGICAL_WIDTH / 2, 62);
+      ctx.fillText(
+        `LEVEL ${this.currentLevel} • Elixirs Isolated: ${this.alembic.elixirsCollected}/${this.alembic.targetElixirs} • [E] Condense  [B] Ballast  [R] Reset`,
+        LOGICAL_WIDTH / 2,
+        62
+      );
     }
 
     // FPS & Loop indicator

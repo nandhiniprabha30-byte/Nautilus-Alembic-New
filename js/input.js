@@ -7,19 +7,47 @@ export class InputManager {
   constructor() {
     this.keys = new Set();
     this.justPressed = new Set();
+    this.mouse = { x: 0, y: 0, clicked: false };
 
     this.onKeyDown = this.onKeyDown.bind(this);
     this.onKeyUp = this.onKeyUp.bind(this);
+    this.onMouseDown = this.onMouseDown.bind(this);
+    this.onMouseMove = this.onMouseMove.bind(this);
   }
 
-  attach() {
+  attach(canvas) {
+    this.canvas = canvas;
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    if (canvas) {
+      canvas.addEventListener('mousedown', this.onMouseDown);
+      canvas.addEventListener('mousemove', this.onMouseMove);
+    }
   }
 
   detach() {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    if (this.canvas) {
+      this.canvas.removeEventListener('mousedown', this.onMouseDown);
+      this.canvas.removeEventListener('mousemove', this.onMouseMove);
+    }
+  }
+
+  updateMousePos(e) {
+    if (!this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    this.mouse.x = ((e.clientX - rect.left) / rect.width) * 1280;
+    this.mouse.y = ((e.clientY - rect.top) / rect.height) * 720;
+  }
+
+  onMouseMove(e) {
+    this.updateMousePos(e);
+  }
+
+  onMouseDown(e) {
+    this.updateMousePos(e);
+    this.mouse.clicked = true;
   }
 
   onKeyDown(e) {
@@ -47,6 +75,7 @@ export class InputManager {
 
   endFrame() {
     this.justPressed.clear();
+    this.mouse.clicked = false;
   }
 
   get moveLeft() {
