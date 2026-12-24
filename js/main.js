@@ -5,6 +5,8 @@
 
 import { AbyssalEnvironment } from './environment.js';
 import { MenuUI } from './ui.js';
+import { InputManager } from './input.js';
+import { Player } from './player.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -23,6 +25,8 @@ class NautilusAlembicGame {
     this.currentLevel = 1;
 
     this.environment = new AbyssalEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    this.input = new InputManager();
+    this.player = new Player(140, 560);
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
@@ -34,6 +38,7 @@ class NautilusAlembicGame {
   init() {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
+    this.input.attach();
     this.menuUI.showMainMenu();
     this.isRunning = true;
     this.lastTime = performance.now();
@@ -43,6 +48,7 @@ class NautilusAlembicGame {
   startLevel(level) {
     this.currentLevel = level;
     this.state = 'PLAYING';
+    this.player.reset();
     this.menuUI.hide();
   }
 
@@ -78,6 +84,17 @@ class NautilusAlembicGame {
 
   update(dt) {
     this.environment.update(dt);
+    if (this.state === 'PLAYING') {
+      if (this.input.wasPressed('KeyR')) {
+        this.player.reset();
+      }
+      this.player.update(dt, this.input, this.environment.platforms, {
+        left: 40,
+        right: LOGICAL_WIDTH - 40,
+        bottom: LOGICAL_HEIGHT - 36
+      });
+    }
+    this.input.endFrame();
   }
 
   render() {
@@ -86,10 +103,11 @@ class NautilusAlembicGame {
     this.environment.render(ctx);
 
     if (this.state === 'PLAYING') {
+      this.player.render(ctx);
       ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-      ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
+      ctx.font = 'bold 20px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`LEVEL ${this.currentLevel} ACTIVE`, LOGICAL_WIDTH / 2, 68);
+      ctx.fillText(`LEVEL ${this.currentLevel} • [A/D] Move  [W/Space] Jump  [R] Reset`, LOGICAL_WIDTH / 2, 62);
     }
 
     // FPS & Loop indicator
