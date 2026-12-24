@@ -116,11 +116,11 @@ class NautilusAlembicGame {
     if (this.state === 'PLAYING') {
       this.alembic.render(ctx);
       this.player.render(ctx);
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-      ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';
+      ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(
-        `LEVEL ${this.currentLevel} • Elixirs Isolated: ${this.alembic.elixirsCollected}/${this.alembic.targetElixirs} • [E] Condense  [B] Ballast  [R] Reset`,
+        `LEVEL ${this.currentLevel} • ${this.alembic.getObjectiveHint()}`,
         LOGICAL_WIDTH / 2,
         62
       );

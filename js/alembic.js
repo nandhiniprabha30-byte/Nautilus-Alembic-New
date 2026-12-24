@@ -219,6 +219,19 @@ export class AlembicSystem {
     }
   }
 
+  getObjectiveHint() {
+    if (this.elixirsCollected >= this.targetElixirs) {
+      return 'OBJECTIVE COMPLETE: All Pure Elixirs Isolated!';
+    }
+    if (this.elixirs.length > 0) {
+      return `STEP 3: Collect the glowing Pure Elixir at Node 2 (${this.elixirsCollected}/${this.targetElixirs})`;
+    }
+    if (this.nodes[1].vaporLevel >= 20 || this.nodes[1].stage === 'CONDENSING') {
+      return `STEP 2: Condense vapor fraction at Node 2 [E] (${this.elixirsCollected}/${this.targetElixirs})`;
+    }
+    return `STEP 1: Condense raw vapor at Node 1 [E] (${this.elixirsCollected}/${this.targetElixirs})`;
+  }
+
   renderNode(ctx, node) {
     ctx.save();
 
@@ -256,16 +269,27 @@ export class AlembicSystem {
     ctx.textAlign = 'center';
     ctx.fillText(node.ballastOpen ? 'BALLAST: OPEN' : 'BALLAST: SHUT', node.x + node.w / 2, node.y + node.h + 15);
 
-    // Node label
+    // Node label & state badge
     ctx.fillStyle = '#e2e8f0';
     ctx.font = 'bold 11px monospace';
-    ctx.fillText(node.name, node.x + node.w / 2, node.y - 8);
+    ctx.fillText(node.name, node.x + node.w / 2, node.y - 22);
+
+    const stateLabels = {
+      IDLE: { text: 'AWAITING VAPOR', color: '#94a3b8' },
+      VAPOR_INPUT: { text: 'RAW VAPOR', color: '#38bdf8' },
+      CONDENSING: { text: 'CONDENSING...', color: '#34d399' },
+      READY: { text: 'ELIXIR READY', color: '#fbbf24' }
+    };
+    const st = stateLabels[node.stage] || stateLabels.IDLE;
+    ctx.fillStyle = st.color;
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(st.text, node.x + node.w / 2, node.y - 8);
 
     // Interaction prompt
     if (node.playerNear) {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 11px monospace';
-      ctx.fillText('[E] Condense  [B] Ballast', node.x + node.w / 2, node.y - 22);
+      ctx.fillText('[E] Condense  [B] Ballast', node.x + node.w / 2, node.y - 36);
     }
 
     ctx.restore();
