@@ -23,6 +23,18 @@ export class InputManager {
       canvas.addEventListener('mousedown', this.onMouseDown);
       canvas.addEventListener('mousemove', this.onMouseMove);
     }
+    document.querySelectorAll('.touch-btn').forEach((btn) => {
+      const code = btn.dataset.key;
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (!this.keys.has(code)) this.justPressed.add(code);
+        this.keys.add(code);
+      }, { passive: false });
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        this.keys.delete(code);
+      }, { passive: false });
+    });
   }
 
   detach() {

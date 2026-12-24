@@ -44,6 +44,7 @@ class NautilusAlembicGame {
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
+    this.touchControls = document.getElementById('touch-controls');
 
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
@@ -76,6 +77,7 @@ class NautilusAlembicGame {
     this.state = 'PLAYING';
     this.player.reset();
     this.menuUI.hide();
+    if (this.touchControls) this.touchControls.classList.remove('hidden');
   }
 
   handleResize() {
@@ -112,9 +114,15 @@ class NautilusAlembicGame {
     this.environment.update(dt);
     this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.2);
     if (this.state === 'PLAYING') {
+      if (this.input.wasPressed('KeyP')) {
+        this.state = 'PAUSED';
+        this.input.endFrame();
+        return;
+      }
       if (this.input.wasPressed('Escape')) {
         this.state = 'MENU';
         this.menuUI.showMainMenu();
+        if (this.touchControls) this.touchControls.classList.add('hidden');
         this.input.endFrame();
         return;
       }
@@ -143,6 +151,12 @@ class NautilusAlembicGame {
         this.state = 'LEVEL_COMPLETE';
         this.audio.playLevelComplete();
       }
+    } else if (this.state === 'PAUSED') {
+      if (this.input.wasPressed('KeyP') || this.input.wasPressed('Escape')) {
+        this.state = 'PLAYING';
+      } else if (this.input.wasPressed('KeyR')) {
+        this.startLevel(this.currentLevel);
+      }
     } else if (this.state === 'LEVEL_COMPLETE') {
       if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
         if (this.currentLevel === 1) {
@@ -167,7 +181,7 @@ class NautilusAlembicGame {
 
     this.environment.render(ctx, this.levelData.platforms);
 
-    if (this.state === 'PLAYING' || this.state === 'GAME_OVER' || this.state === 'LEVEL_COMPLETE') {
+    if (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'GAME_OVER' || this.state === 'LEVEL_COMPLETE') {
       this.hazards.render(ctx);
       this.alembic.render(ctx);
       this.player.render(ctx);
@@ -177,6 +191,18 @@ class NautilusAlembicGame {
         player: this.player,
         elapsedTime: this.elapsedTime
       });
+    }
+
+    if (this.state === 'PAUSED') {
+      ctx.fillStyle = 'rgba(2, 6, 14, 0.72)';
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 42px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAUSED', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 16);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '16px monospace';
+      ctx.fillText('Press [P] to Resume  |  [R] Restart', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 28);
     }
 
     if (this.state === 'LEVEL_COMPLETE') {

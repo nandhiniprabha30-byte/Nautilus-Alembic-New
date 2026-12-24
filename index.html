@@ -10,6 +10,18 @@
   <div id="game-container">
     <canvas id="game-canvas" width="1280" height="720"></canvas>
     <div id="ui-overlay"></div>
+    <div id="touch-controls" class="hidden">
+      <div class="touch-group">
+        <button class="touch-btn" data-key="ArrowLeft">◀</button>
+        <button class="touch-btn" data-key="ArrowRight">▶</button>
+      </div>
+      <div class="touch-group">
+        <button class="touch-btn" data-key="KeyE">E</button>
+        <button class="touch-btn" data-key="KeyB">B</button>
+        <button class="touch-btn" data-key="KeyQ">Q</button>
+        <button class="touch-btn touch-jump" data-key="Space">▲</button>
+      </div>
+    </div>
   </div>
   <script type="module" src="js/main.js"></script>
 </body>
