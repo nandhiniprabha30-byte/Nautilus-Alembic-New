@@ -34,7 +34,7 @@ class NautilusAlembicGame {
     this.alembic = new AlembicSystem([
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
-    ]);
+    ], this.levelData.targetElixirs);
     this.hud = new GameplayHUD();
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
@@ -62,7 +62,7 @@ class NautilusAlembicGame {
     this.alembic = new AlembicSystem([
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
-    ]);
+    ], this.levelData.targetElixirs);
     this.hud = new GameplayHUD();
     this.state = 'PLAYING';
     this.player.reset();

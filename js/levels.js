@@ -12,6 +12,8 @@ export function getLevelData(levelNumber) {
       name: 'The Abyssal Still',
       bounds,
       spawn: { x: 120, y: 560 },
+      targetElixirs: 4,
+      hasDepthGradients: true,
       platforms: [
         { x: 40, y: 630, w: 1200, h: 54, type: 'deck' },
         { x: 90, y: 525, w: 260, h: 22, type: 'catwalk' },
@@ -30,6 +32,8 @@ export function getLevelData(levelNumber) {
     name: 'The Shallow Condenser',
     bounds,
     spawn: { x: 120, y: 560 },
+    targetElixirs: 3,
+    hasDepthGradients: false,
     platforms: [
       { x: 40, y: 630, w: 1200, h: 54, type: 'deck' },
       { x: 100, y: 530, w: 280, h: 22, type: 'catwalk' },
