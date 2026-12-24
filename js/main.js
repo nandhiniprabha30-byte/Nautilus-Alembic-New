@@ -10,6 +10,7 @@ import { Player } from './player.js';
 import { getLevelData } from './levels.js';
 import { AlembicSystem } from './alembic.js';
 import { GameplayHUD } from './hud.js';
+import { DepthGradientSystem } from './hazards.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -35,6 +36,7 @@ class NautilusAlembicGame {
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
     ], this.levelData.targetElixirs);
+    this.hazards = new DepthGradientSystem(this.levelData.hasDepthGradients);
     this.hud = new GameplayHUD();
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
@@ -63,6 +65,7 @@ class NautilusAlembicGame {
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
     ], this.levelData.targetElixirs);
+    this.hazards = new DepthGradientSystem(this.levelData.hasDepthGradients);
     this.hud = new GameplayHUD();
     this.state = 'PLAYING';
     this.player.reset();
@@ -115,7 +118,11 @@ class NautilusAlembicGame {
       }
       this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
       this.alembic.update(dt, this.player, this.input, this.input.mouse);
-      if (this.alembic.flaskFailed || this.alembic.pressureFailed) {
+      this.hazards.update(dt, this.player, this.alembic);
+      if (this.hazards.crushed) {
+        this.alembic.failureReason = 'CRUSHED BY ABYSSAL DEPTH GRADIENT!';
+        this.state = 'GAME_OVER';
+      } else if (this.alembic.flaskFailed || this.alembic.pressureFailed) {
         this.state = 'GAME_OVER';
       } else if (this.alembic.elixirsCollected >= this.alembic.targetElixirs) {
         this.state = 'LEVEL_COMPLETE';
@@ -145,6 +152,7 @@ class NautilusAlembicGame {
     this.environment.render(ctx, this.levelData.platforms);
 
     if (this.state === 'PLAYING' || this.state === 'GAME_OVER' || this.state === 'LEVEL_COMPLETE') {
+      this.hazards.render(ctx);
       this.alembic.render(ctx);
       this.player.render(ctx);
       this.hud.render(ctx, {
