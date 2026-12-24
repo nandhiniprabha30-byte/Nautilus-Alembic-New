@@ -9,6 +9,7 @@ import { InputManager } from './input.js';
 import { Player } from './player.js';
 import { getLevelData } from './levels.js';
 import { AlembicSystem } from './alembic.js';
+import { GameplayHUD } from './hud.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -34,6 +35,7 @@ class NautilusAlembicGame {
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
     ]);
+    this.hud = new GameplayHUD();
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
@@ -61,6 +63,7 @@ class NautilusAlembicGame {
       { name: 'NODE 1: VAPORIZER', x: 180, y: 420 },
       { name: 'NODE 2: CONDENSER', x: 990, y: 420 }
     ]);
+    this.hud = new GameplayHUD();
     this.state = 'PLAYING';
     this.player.reset();
     this.menuUI.hide();
@@ -99,6 +102,12 @@ class NautilusAlembicGame {
   update(dt) {
     this.environment.update(dt);
     if (this.state === 'PLAYING') {
+      if (this.input.wasPressed('Escape')) {
+        this.state = 'MENU';
+        this.menuUI.showMainMenu();
+        this.input.endFrame();
+        return;
+      }
       if (this.input.wasPressed('KeyR')) {
         this.startLevel(this.currentLevel);
         this.input.endFrame();
@@ -138,48 +147,12 @@ class NautilusAlembicGame {
     if (this.state === 'PLAYING' || this.state === 'GAME_OVER' || this.state === 'LEVEL_COMPLETE') {
       this.alembic.render(ctx);
       this.player.render(ctx);
-
-      // Temperature & Central Pressure HUD readout
-      ctx.save();
-      ctx.fillStyle = 'rgba(6, 18, 36, 0.85)';
-      ctx.fillRect(40, 74, 530, 46);
-      ctx.strokeStyle = '#335c85';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(40, 74, 530, 46);
-      this.alembic.nodes.forEach((n, idx) => {
-        const tx = 52 + idx * 140;
-        const hot = n.temperature >= 75;
-        ctx.fillStyle = hot ? '#f87171' : '#cbd5e1';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`N${n.id} TEMP: ${Math.round(n.temperature)}°C`, tx, 102);
+      this.hud.render(ctx, {
+        levelData: this.levelData,
+        alembic: this.alembic,
+        player: this.player,
+        elapsedTime: this.elapsedTime
       });
-
-      // Central Pressure Bar with Redline at 90%
-      const pVal = this.alembic.centralPressure;
-      const pWarn = pVal >= 70;
-      const pCrit = pVal >= 90;
-      ctx.fillStyle = pCrit ? '#ef4444' : pWarn ? '#f59e0b' : '#38bdf8';
-      ctx.font = 'bold 12px monospace';
-      ctx.fillText(`PRESSURE: ${Math.round(pVal)} PSI`, 336, 92);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(336, 98, 216, 12);
-      ctx.fillStyle = pCrit ? '#ef4444' : pWarn ? '#f59e0b' : '#38bdf8';
-      ctx.fillRect(336, 98, (216 * pVal) / 100, 12);
-      // Redline marker at 90%
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(336 + 216 * 0.9, 95, 2, 18);
-      ctx.restore();
-
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';
-      ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        `LEVEL ${this.currentLevel} • ${this.alembic.getObjectiveHint()}`,
-        LOGICAL_WIDTH / 2,
-        62
-      );
     }
 
     if (this.state === 'LEVEL_COMPLETE') {
