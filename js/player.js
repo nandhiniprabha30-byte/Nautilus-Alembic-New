@@ -159,6 +159,9 @@ export class Player {
 
     const bob = this.state === 'idle' ? Math.sin(this.animTime * 4) * 1.5 : 0;
     const legSwing = this.state === 'run' ? Math.sin(this.animTime * 16) * 7 : 0;
+    const stretchY = this.state === 'jump' ? 1.07 : this.state === 'fall' ? 0.94 : 1;
+    const stretchX = 1 / stretchY;
+    ctx.scale(stretchX, stretchY);
 
     // Legs
     ctx.fillStyle = '#1e293b';

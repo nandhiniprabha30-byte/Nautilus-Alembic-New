@@ -28,6 +28,7 @@ class NautilusAlembicGame {
     this.isRunning = false;
     this.state = 'MENU'; // 'MENU' | 'PLAYING'
     this.currentLevel = 1;
+    this.transitionAlpha = 0;
 
     this.environment = new AbyssalEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.input = new InputManager();
@@ -109,6 +110,7 @@ class NautilusAlembicGame {
 
   update(dt) {
     this.environment.update(dt);
+    this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.2);
     if (this.state === 'PLAYING') {
       if (this.input.wasPressed('Escape')) {
         this.state = 'MENU';
@@ -217,6 +219,11 @@ class NautilusAlembicGame {
       ctx.fillStyle = '#38bdf8';
       ctx.font = '16px monospace';
       ctx.fillText('Press [R] to Instant Restart', LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 64);
+    }
+
+    if (this.transitionAlpha > 0) {
+      ctx.fillStyle = `rgba(3, 7, 14, ${this.transitionAlpha})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
     // FPS & Loop indicator

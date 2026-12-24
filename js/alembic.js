@@ -321,6 +321,19 @@ export class AlembicSystem {
     ctx.fillStyle = node.stage === 'CONDENSING' ? 'rgba(52, 211, 153, 0.45)' : 'rgba(56, 189, 248, 0.35)';
     ctx.fillRect(node.x + 6, node.y + node.h - 8 - fillH, node.w - 12, fillH);
 
+    // Rising condensation bubbles when active
+    if (node.stage === 'CONDENSING') {
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.65)';
+      const t = performance.now() * 0.004;
+      for (let b = 0; b < 4; b++) {
+        const bx = node.x + 18 + ((b * 17) % (node.w - 36));
+        const by = node.y + node.h - 14 - (((t * 24 + b * 22) % Math.max(16, fillH)));
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     // Brass border (glows red if overheating, cyan when player is near)
     const isOverheating = node.temperature >= 75;
     ctx.strokeStyle = isOverheating ? '#ef4444' : node.playerNear ? '#38bdf8' : '#c59b48';
