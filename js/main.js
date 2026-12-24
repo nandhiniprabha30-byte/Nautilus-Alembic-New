@@ -7,6 +7,7 @@ import { AbyssalEnvironment } from './environment.js';
 import { MenuUI } from './ui.js';
 import { InputManager } from './input.js';
 import { Player } from './player.js';
+import { getLevelData } from './levels.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -26,7 +27,8 @@ class NautilusAlembicGame {
 
     this.environment = new AbyssalEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     this.input = new InputManager();
-    this.player = new Player(140, 560);
+    this.levelData = getLevelData(1);
+    this.player = new Player(this.levelData.spawn.x, this.levelData.spawn.y);
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
@@ -47,6 +49,9 @@ class NautilusAlembicGame {
 
   startLevel(level) {
     this.currentLevel = level;
+    this.levelData = getLevelData(level);
+    this.player.spawnX = this.levelData.spawn.x;
+    this.player.spawnY = this.levelData.spawn.y;
     this.state = 'PLAYING';
     this.player.reset();
     this.menuUI.hide();
@@ -88,11 +93,7 @@ class NautilusAlembicGame {
       if (this.input.wasPressed('KeyR')) {
         this.player.reset();
       }
-      this.player.update(dt, this.input, this.environment.platforms, {
-        left: 40,
-        right: LOGICAL_WIDTH - 40,
-        bottom: LOGICAL_HEIGHT - 36
-      });
+      this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
     }
     this.input.endFrame();
   }
@@ -100,7 +101,7 @@ class NautilusAlembicGame {
   render() {
     const ctx = this.ctx;
 
-    this.environment.render(ctx);
+    this.environment.render(ctx, this.levelData.platforms);
 
     if (this.state === 'PLAYING') {
       this.player.render(ctx);

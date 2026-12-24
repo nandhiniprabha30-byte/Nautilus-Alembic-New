@@ -76,7 +76,7 @@ export class AbyssalEnvironment {
     }
   }
 
-  render(ctx) {
+  render(ctx, platforms = this.platforms) {
     this.drawOceanBackground(ctx);
     this.drawLightRays(ctx);
     this.drawTrenchSilhouettes(ctx);
@@ -84,7 +84,7 @@ export class AbyssalEnvironment {
     this.drawAlembicMachinery(ctx);
     this.drawVaporChambers(ctx);
     this.drawFlaskStations(ctx);
-    this.drawPlatforms(ctx);
+    this.drawPlatforms(ctx, platforms);
     this.drawParticles(ctx);
   }
 
@@ -294,9 +294,9 @@ export class AbyssalEnvironment {
     ctx.restore();
   }
 
-  drawPlatforms(ctx) {
+  drawPlatforms(ctx, platforms = this.platforms) {
     ctx.save();
-    for (const p of this.platforms) {
+    for (const p of platforms) {
       // Main platform body
       const platGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
       platGrad.addColorStop(0, '#334155');
