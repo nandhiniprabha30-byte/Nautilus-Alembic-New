@@ -4,12 +4,13 @@
  */
 
 import { AbyssalEnvironment } from './environment.js';
+import { MenuUI } from './ui.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
 
 class NautilusAlembicGame {
-  constructor(canvas) {
+  constructor(canvas, overlayEl) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.lastTime = 0;
@@ -18,8 +19,13 @@ class NautilusAlembicGame {
     this.frameCount = 0;
     this.fpsTimer = 0;
     this.isRunning = false;
+    this.state = 'MENU'; // 'MENU' | 'PLAYING'
+    this.currentLevel = 1;
 
     this.environment = new AbyssalEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    this.menuUI = new MenuUI(overlayEl, {
+      onStartLevel: (level) => this.startLevel(level)
+    });
 
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
@@ -28,9 +34,16 @@ class NautilusAlembicGame {
   init() {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
+    this.menuUI.showMainMenu();
     this.isRunning = true;
     this.lastTime = performance.now();
     requestAnimationFrame(this.loop);
+  }
+
+  startLevel(level) {
+    this.currentLevel = level;
+    this.state = 'PLAYING';
+    this.menuUI.hide();
   }
 
   handleResize() {
@@ -72,11 +85,12 @@ class NautilusAlembicGame {
 
     this.environment.render(ctx);
 
-    // Title overlay
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
-    ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('G1517: NAUTILUS ALEMBIC', LOGICAL_WIDTH / 2, 72);
+    if (this.state === 'PLAYING') {
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`LEVEL ${this.currentLevel} ACTIVE`, LOGICAL_WIDTH / 2, 68);
+    }
 
     // FPS & Loop indicator
     ctx.fillStyle = '#94a3b8';
@@ -88,10 +102,11 @@ class NautilusAlembicGame {
 
 window.addEventListener('DOMContentLoaded', () => {
   const canvas = document.getElementById('game-canvas');
-  if (!canvas) {
-    console.error('Game canvas not found!');
+  const overlay = document.getElementById('ui-overlay');
+  if (!canvas || !overlay) {
+    console.error('Game canvas or UI overlay not found!');
     return;
   }
-  const game = new NautilusAlembicGame(canvas);
+  const game = new NautilusAlembicGame(canvas, overlay);
   game.init();
 });
