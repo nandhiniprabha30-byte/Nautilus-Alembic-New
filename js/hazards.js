@@ -94,6 +94,21 @@ export class DepthGradientSystem {
       ctx.textAlign = 'center';
       ctx.fillText('CRUSHING DEPTH', g.x + g.w / 2, g.y + 18);
     }
+
+    // Clear feedback when player is inside a dangerous zone
+    if (this.crushExposure > 0) {
+      const intensity = Math.min(1, this.crushExposure / 1.25);
+      ctx.fillStyle = `rgba(220, 38, 38, ${0.15 + intensity * 0.25})`;
+      ctx.fillRect(0, 0, 1280, 720);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `DANGER: CRUSHING DEPTH! (${Math.round(intensity * 100)}%)`,
+        640,
+        175
+      );
+    }
     ctx.restore();
   }
 }
