@@ -39,7 +39,7 @@ export class Player {
     this.jumpBufferTimer = 0;
   }
 
-  update(dt, input, platforms, bounds) {
+  update(dt, input, platforms, bounds, audio = null) {
     this.animTime += dt;
 
     // Horizontal movement
@@ -78,6 +78,7 @@ export class Player {
       this.onGround = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
+      if (audio) audio.playJump();
     }
 
     // Variable jump height when releasing jump early
@@ -138,6 +139,7 @@ export class Player {
       this.state = this.vy < 0 ? 'jump' : 'fall';
     } else if (Math.abs(this.vx) > 20) {
       this.state = 'run';
+      if (audio) audio.playStep();
     } else {
       this.state = 'idle';
     }

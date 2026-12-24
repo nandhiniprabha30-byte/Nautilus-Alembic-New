@@ -33,7 +33,7 @@ export class AlembicSystem {
     }));
   }
 
-  update(dt, player, input, canvasMouse) {
+  update(dt, player, input, canvasMouse, audio = null) {
     const n1 = this.nodes[0];
     const n2 = this.nodes[1];
 
@@ -68,10 +68,11 @@ export class AlembicSystem {
       if ((node.playerNear && input.wasPressed('KeyB')) || clickedBallast) {
         node.ballastOpen = !node.ballastOpen;
         node.pulseTimer = 0.25;
+        if (audio) audio.playBallast();
       }
 
       if ((node.playerNear && input.wasPressed('KeyE')) || clickedNode) {
-        this.triggerNodeProcess(node);
+        if (this.triggerNodeProcess(node) && audio) audio.playCondense();
       }
 
       // Temperature dynamics
@@ -86,9 +87,13 @@ export class AlembicSystem {
         node.temperature = Math.max(20, node.temperature - 28);
         this.centralPressure = Math.max(0, this.centralPressure - 12);
         node.pulseTimer = 0.25;
+        if (audio) audio.playVent();
       }
 
       node.temperature = Math.max(20, Math.min(100, node.temperature));
+      if (node.temperature >= 75 && audio) {
+        audio.playOverheatWarning();
+      }
       if (node.temperature >= 100) {
         this.flaskFailed = true;
         this.failureReason = `${node.name} OVERHEATED (100°C)!`;
@@ -102,6 +107,9 @@ export class AlembicSystem {
       pressureDelta += node.ballastOpen ? -4.5 : 1.5;
     }
     this.centralPressure = Math.max(0, Math.min(100, this.centralPressure + pressureDelta * dt));
+    if (this.centralPressure >= 70 && audio) {
+      audio.playPressureWarning();
+    }
     if (this.centralPressure >= 100) {
       this.pressureFailed = true;
       this.failureReason = 'CENTRAL PRESSURE EXCEEDED REDLINE (100 PSI)!';
@@ -152,6 +160,7 @@ export class AlembicSystem {
       if (dist < 42) {
         this.elixirs.splice(i, 1);
         this.elixirsCollected++;
+        if (audio) audio.playElixirCollect();
         this.floatingTexts.push({
           x: el.x,
           y: el.y - 16,
@@ -174,7 +183,9 @@ export class AlembicSystem {
     if (node.vaporLevel >= 20 && node.stage !== 'CONDENSING') {
       node.stage = 'CONDENSING';
       node.pulseTimer = 0.3;
+      return true;
     }
+    return false;
   }
 
   spawnVaporPacket(fromNode, toNode) {

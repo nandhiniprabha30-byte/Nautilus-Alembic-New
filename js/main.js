@@ -11,6 +11,7 @@ import { getLevelData } from './levels.js';
 import { AlembicSystem } from './alembic.js';
 import { GameplayHUD } from './hud.js';
 import { DepthGradientSystem } from './hazards.js';
+import { AudioSystem } from './audio.js';
 
 const LOGICAL_WIDTH = 1280;
 const LOGICAL_HEIGHT = 720;
@@ -38,6 +39,7 @@ class NautilusAlembicGame {
     ], this.levelData.targetElixirs);
     this.hazards = new DepthGradientSystem(this.levelData.hasDepthGradients);
     this.hud = new GameplayHUD();
+    this.audio = new AudioSystem();
     this.menuUI = new MenuUI(overlayEl, {
       onStartLevel: (level) => this.startLevel(level)
     });
@@ -50,6 +52,8 @@ class NautilusAlembicGame {
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
     this.input.attach(this.canvas);
+    window.addEventListener('pointerdown', () => this.audio.unlock(), { once: true });
+    window.addEventListener('keydown', () => this.audio.unlock(), { once: true });
     this.menuUI.showMainMenu();
     this.isRunning = true;
     this.lastTime = performance.now();
@@ -67,6 +71,7 @@ class NautilusAlembicGame {
     ], this.levelData.targetElixirs);
     this.hazards = new DepthGradientSystem(this.levelData.hasDepthGradients);
     this.hud = new GameplayHUD();
+    this.audio = new AudioSystem();
     this.state = 'PLAYING';
     this.player.reset();
     this.menuUI.hide();
@@ -111,21 +116,30 @@ class NautilusAlembicGame {
         this.input.endFrame();
         return;
       }
+      if (this.input.wasPressed('KeyM')) {
+        this.audio.toggleSound();
+      }
+      if (this.input.wasPressed('KeyN')) {
+        this.audio.toggleMusic();
+      }
       if (this.input.wasPressed('KeyR')) {
         this.startLevel(this.currentLevel);
         this.input.endFrame();
         return;
       }
-      this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
-      this.alembic.update(dt, this.player, this.input, this.input.mouse);
+      this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds, this.audio);
+      this.alembic.update(dt, this.player, this.input, this.input.mouse, this.audio);
       this.hazards.update(dt, this.player, this.alembic);
       if (this.hazards.crushed) {
         this.alembic.failureReason = 'CRUSHED BY ABYSSAL DEPTH GRADIENT!';
         this.state = 'GAME_OVER';
+        this.audio.playGameOver();
       } else if (this.alembic.flaskFailed || this.alembic.pressureFailed) {
         this.state = 'GAME_OVER';
+        this.audio.playGameOver();
       } else if (this.alembic.elixirsCollected >= this.alembic.targetElixirs) {
         this.state = 'LEVEL_COMPLETE';
+        this.audio.playLevelComplete();
       }
     } else if (this.state === 'LEVEL_COMPLETE') {
       if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
