@@ -108,6 +108,19 @@ class NautilusAlembicGame {
       this.alembic.update(dt, this.player, this.input, this.input.mouse);
       if (this.alembic.flaskFailed || this.alembic.pressureFailed) {
         this.state = 'GAME_OVER';
+      } else if (this.alembic.elixirsCollected >= this.alembic.targetElixirs) {
+        this.state = 'LEVEL_COMPLETE';
+      }
+    } else if (this.state === 'LEVEL_COMPLETE') {
+      if (this.input.wasPressed('Enter') || this.input.wasPressed('Space')) {
+        if (this.currentLevel === 1) {
+          this.startLevel(2);
+        } else {
+          this.state = 'MENU';
+          this.menuUI.showMainMenu();
+        }
+      } else if (this.input.wasPressed('KeyR')) {
+        this.startLevel(this.currentLevel);
       }
     } else if (this.state === 'GAME_OVER') {
       if (this.input.wasPressed('KeyR')) {
@@ -122,7 +135,7 @@ class NautilusAlembicGame {
 
     this.environment.render(ctx, this.levelData.platforms);
 
-    if (this.state === 'PLAYING' || this.state === 'GAME_OVER') {
+    if (this.state === 'PLAYING' || this.state === 'GAME_OVER' || this.state === 'LEVEL_COMPLETE') {
       this.alembic.render(ctx);
       this.player.render(ctx);
 
@@ -166,6 +179,33 @@ class NautilusAlembicGame {
         `LEVEL ${this.currentLevel} • ${this.alembic.getObjectiveHint()}`,
         LOGICAL_WIDTH / 2,
         62
+      );
+    }
+
+    if (this.state === 'LEVEL_COMPLETE') {
+      ctx.fillStyle = 'rgba(2, 6, 14, 0.78)';
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 42px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        this.currentLevel === 1 ? 'SECTOR 1 COMPLETE!' : 'VICTORY: ALL ELIXIRS ISOLATED!',
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 - 20
+      );
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '20px monospace';
+      ctx.fillText(
+        `Pure Elixirs Collected: ${this.alembic.elixirsCollected}/${this.alembic.targetElixirs}`,
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 + 22
+      );
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '16px monospace';
+      ctx.fillText(
+        this.currentLevel === 1 ? 'Press [Enter] for Level 2  |  [R] Replay' : 'Press [Enter] for Main Menu  |  [R] Replay',
+        LOGICAL_WIDTH / 2,
+        LOGICAL_HEIGHT / 2 + 64
       );
     }
 

@@ -11,6 +11,7 @@ export class AlembicSystem {
     this.elixirsCollected = 0;
     this.vaporPackets = []; // Animated vapor fractions moving between nodes
     this.elixirs = []; // Isolated pure elixirs ready for collection
+    this.floatingTexts = []; // Collection feedback popups
     this.flaskFailed = false;
     this.pressureFailed = false;
     this.failureReason = '';
@@ -151,7 +152,21 @@ export class AlembicSystem {
       if (dist < 42) {
         this.elixirs.splice(i, 1);
         this.elixirsCollected++;
+        this.floatingTexts.push({
+          x: el.x,
+          y: el.y - 16,
+          text: `+1 PURE ELIXIR (${this.elixirsCollected}/${this.targetElixirs})`,
+          life: 1.4
+        });
       }
+    }
+
+    // Update floating feedback texts
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
     }
   }
 
@@ -238,6 +253,21 @@ export class AlembicSystem {
       ctx.strokeStyle = '#ecfdf5';
       ctx.lineWidth = 2;
       ctx.stroke();
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('PURE ELIXIR', el.x, ey - 16);
+      ctx.restore();
+    }
+
+    // Render floating collection feedback
+    for (const ft of this.floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, ft.life);
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
     }
   }
