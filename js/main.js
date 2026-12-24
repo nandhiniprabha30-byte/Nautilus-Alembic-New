@@ -106,7 +106,7 @@ class NautilusAlembicGame {
       }
       this.player.update(dt, this.input, this.levelData.platforms, this.levelData.bounds);
       this.alembic.update(dt, this.player, this.input, this.input.mouse);
-      if (this.alembic.flaskFailed) {
+      if (this.alembic.flaskFailed || this.alembic.pressureFailed) {
         this.state = 'GAME_OVER';
       }
     } else if (this.state === 'GAME_OVER') {
@@ -126,13 +126,13 @@ class NautilusAlembicGame {
       this.alembic.render(ctx);
       this.player.render(ctx);
 
-      // Temperature HUD readout
+      // Temperature & Central Pressure HUD readout
       ctx.save();
       ctx.fillStyle = 'rgba(6, 18, 36, 0.85)';
-      ctx.fillRect(40, 74, 290, 46);
+      ctx.fillRect(40, 74, 530, 46);
       ctx.strokeStyle = '#335c85';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(40, 74, 290, 46);
+      ctx.strokeRect(40, 74, 530, 46);
       this.alembic.nodes.forEach((n, idx) => {
         const tx = 52 + idx * 140;
         const hot = n.temperature >= 75;
@@ -141,6 +141,22 @@ class NautilusAlembicGame {
         ctx.textAlign = 'left';
         ctx.fillText(`N${n.id} TEMP: ${Math.round(n.temperature)}°C`, tx, 102);
       });
+
+      // Central Pressure Bar with Redline at 90%
+      const pVal = this.alembic.centralPressure;
+      const pWarn = pVal >= 70;
+      const pCrit = pVal >= 90;
+      ctx.fillStyle = pCrit ? '#ef4444' : pWarn ? '#f59e0b' : '#38bdf8';
+      ctx.font = 'bold 12px monospace';
+      ctx.fillText(`PRESSURE: ${Math.round(pVal)} PSI`, 336, 92);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(336, 98, 216, 12);
+      ctx.fillStyle = pCrit ? '#ef4444' : pWarn ? '#f59e0b' : '#38bdf8';
+      ctx.fillRect(336, 98, (216 * pVal) / 100, 12);
+      // Redline marker at 90%
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(336 + 216 * 0.9, 95, 2, 18);
       ctx.restore();
 
       ctx.fillStyle = 'rgba(226, 232, 240, 0.95)';

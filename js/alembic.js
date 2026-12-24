@@ -12,7 +12,9 @@ export class AlembicSystem {
     this.vaporPackets = []; // Animated vapor fractions moving between nodes
     this.elixirs = []; // Isolated pure elixirs ready for collection
     this.flaskFailed = false;
+    this.pressureFailed = false;
     this.failureReason = '';
+    this.centralPressure = 22; // 0 - 100 PSI (Redline at 90, Failure at 100)
 
     this.nodes = nodesConfig.map((cfg, idx) => ({
       id: idx + 1,
@@ -81,6 +83,7 @@ export class AlembicSystem {
       // Manual vent with Q key when near node
       if (node.playerNear && input.wasPressed('KeyQ')) {
         node.temperature = Math.max(20, node.temperature - 28);
+        this.centralPressure = Math.max(0, this.centralPressure - 12);
         node.pulseTimer = 0.25;
       }
 
@@ -89,6 +92,18 @@ export class AlembicSystem {
         this.flaskFailed = true;
         this.failureReason = `${node.name} OVERHEATED (100°C)!`;
       }
+    }
+
+    // Central Pressure simulation driven by node states
+    let pressureDelta = 0;
+    for (const node of this.nodes) {
+      if (node.stage === 'CONDENSING') pressureDelta += 6.5;
+      pressureDelta += node.ballastOpen ? -4.5 : 1.5;
+    }
+    this.centralPressure = Math.max(0, Math.min(100, this.centralPressure + pressureDelta * dt));
+    if (this.centralPressure >= 100) {
+      this.pressureFailed = true;
+      this.failureReason = 'CENTRAL PRESSURE EXCEEDED REDLINE (100 PSI)!';
     }
 
     // Auto-advance condensation stages when vapor is present
