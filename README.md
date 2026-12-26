@@ -77,7 +77,34 @@ Then open `http://localhost:8000` (or the port shown) in a modern web browser.
 - **Repository:** https://github.com/nandhiniprabha30-byte/Nautilus-Alembic-New
 - **Live Demo (GitHub Pages):** https://nandhiniprabha30-byte.github.io/Nautilus-Alembic-New/
 
-## 12. Future Scope
+## 12. Project Structure & Architecture
+
+```text
+Nautilus-Alembic-New/
+├── index.html          # Entry point: 1280x720 canvas, UI overlay, and touch controls
+├── css/
+│   └── style.css       # Responsive 16:9 layout, menu/modal styling, and mobile touch UI
+├── js/
+│   ├── main.js         # Core game loop, state machine, initialization, and render pipeline
+│   ├── environment.js  # Abyssal trench background, submarine lab decor, and ambient particles
+│   ├── levels.js       # Level 1 & Level 2 platform geometry, bounds, and spawn configurations
+│   ├── player.js       # Player physics, coyote time, jump buffering, AABB collision, and sprite
+│   ├── input.js        # Unified keyboard, scaled mouse click, and touch input manager
+│   ├── alembic.js      # Two-node chamber-ballast alembic, vapor flow, temperature, and pressure
+│   ├── hazards.js      # Level 2 moving crushing depth gradients and exposure detection
+│   ├── hud.js          # Real-time HUD (status, pressure redline, flask temps, elixir pips)
+│   ├── ui.js           # Main menu, level select, instructions, and credits overlays
+│   └── audio.js        # Procedural Web Audio API synthesizer and session-persisted controls
+└── README.md           # Project documentation
+```
+
+- **Initialization & Game Loop (`js/main.js`):** On `DOMContentLoaded`, `NautilusAlembicGame.init()` configures DPR-aware canvas scaling (`1280×720` logical), attaches `InputManager`, unlocks `AudioSystem` on first user interaction, displays `MenuUI`, and starts the clamped-`dt` `requestAnimationFrame` loop.
+- **State Management (`js/main.js`):** `this.state` transitions cleanly between `MENU`, `PLAYING`, `PAUSED` (`[P]`), `LEVEL_COMPLETE` (when `elixirsCollected >= targetElixirs`), and `GAME_OVER` (flask overheat, pressure redline, or crushing depth exposure).
+- **Rendering Pipeline (`js/main.js`):** Renders back-to-front: `AbyssalEnvironment` → `DepthGradientSystem` → `AlembicSystem` → `Player` → `GameplayHUD` → state overlays (`PAUSED`, `LEVEL_COMPLETE`, `GAME_OVER`) → `transitionAlpha` fade.
+- **Player & Collision (`js/player.js`):** Resolves horizontal and vertical movement separately against `levelData.platforms` and `levelData.bounds` using AABB overlap checks, with coyote time (`0.1s`) and jump buffering (`0.12s`).
+- **Alembic & Pressure (`js/alembic.js`):** Manages `NODE 1: VAPORIZER` and `NODE 2: CONDENSER`, conduit vapor packet interpolation, per-flask temperature (`20°C–100°C`), and `centralPressure` (`0–100 PSI`, redline at `90 PSI`).
+
+## 13. Future Scope
 - Additional deep-sea sectors with multi-stage 3-node alembic chains and timed pressure surges.
 - Persistent high-score/completion-time leaderboard using `localStorage`.
 - Custom sprite sheets and expanded underwater ambient soundscapes.
